@@ -2,13 +2,31 @@
   <div :class="classObj" class="app-wrapper" :style="{'--current-color': theme}">
     <div v-if="device==='mobile'&&sidebar.opened" class="drawer-bg" @click="handleClickOutside"/>
     <sidebar v-if="!sidebar.hide" class="sidebar-container"/>
-    <div :class="{hasTagsView:needTagsView,sidebarHide:sidebar.hide}" class="main-container">
+    <div :class="{hasTagsView:needTagsView,sidebarHide:sidebar.hide,hasPaymentReminder:paymentReminderEnabled}" class="main-container">
       <div :class="{'fixed-header':fixedHeader}">
         <navbar @setLayout="setLayout"/>
         <tags-view v-if="needTagsView"/>
+        <div v-if="paymentReminderEnabled" class="payment-reminder-banner">
+          <i class="el-icon-warning-outline"></i>
+          <span>{{ paymentReminderContent }}</span>
+        </div>
       </div>
       <app-main/>
       <settings ref="settingRef"/>
+      <el-dialog
+        :visible.sync="paymentReminderDialogVisible"
+        title="款项提醒"
+        width="420px"
+        :show-close="false"
+        :close-on-click-modal="false"
+        :close-on-press-escape="false"
+        append-to-body
+      >
+        <div style="line-height: 24px; color: #606266; font-size: 14px;">{{ paymentReminderContent }}</div>
+        <span slot="footer">
+          <el-button type="warning" size="small" @click="paymentReminderDialogVisible = false">我知道了</el-button>
+        </span>
+      </el-dialog>
     </div>
   </div>
 </template>
@@ -18,6 +36,10 @@ import { AppMain, Navbar, Settings, Sidebar, TagsView } from './components'
 import ResizeMixin from './mixin/ResizeHandler'
 import { mapState } from 'vuex'
 import variables from '@/assets/styles/variables.scss'
+import { getPaymentReminder } from '@/api/system/paymentReminder'
+import { getToken } from '@/utils/auth'
+
+const PAYMENT_REMINDER_SHOWN_KEY = 'payment_reminder_shown_token'
 
 export default {
   name: 'Layout',
@@ -29,6 +51,13 @@ export default {
     TagsView
   },
   mixins: [ResizeMixin],
+  data() {
+    return {
+      paymentReminderEnabled: false,
+      paymentReminderContent: '',
+      paymentReminderDialogVisible: false
+    }
+  },
   computed: {
     ...mapState({
       theme: state => state.settings.theme,
@@ -50,12 +79,29 @@ export default {
       return variables
     }
   },
+  created() {
+    this.loadPaymentReminder()
+  },
   methods: {
     handleClickOutside() {
       this.$store.dispatch('app/closeSideBar', { withoutAnimation: false })
     },
     setLayout() {
       this.$refs.settingRef.openSetting()
+    },
+    loadPaymentReminder() {
+      getPaymentReminder().then(res => {
+        if (!res || !res.enabled || !res.content) {
+          return
+        }
+        this.paymentReminderEnabled = true
+        this.paymentReminderContent = res.content
+        const token = getToken()
+        if (token && sessionStorage.getItem(PAYMENT_REMINDER_SHOWN_KEY) !== token) {
+          sessionStorage.setItem(PAYMENT_REMINDER_SHOWN_KEY, token)
+          this.paymentReminderDialogVisible = true
+        }
+      }).catch(() => {})
     }
   }
 }
@@ -111,5 +157,23 @@ export default {
 
   .mobile .fixed-header {
     width: 100%;
+  }
+
+  .payment-reminder-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 16px;
+    background: #fdf6ec;
+    border-bottom: 1px solid #f5dab1;
+    color: #e6a23c;
+    font-size: 14px;
+    box-sizing: border-box;
+
+    i {
+      margin-right: 6px;
+      font-size: 16px;
+    }
   }
 </style>

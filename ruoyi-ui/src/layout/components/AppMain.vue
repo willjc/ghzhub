@@ -80,6 +80,32 @@ export default {
     min-height: 0px;
   }
 }
+
+.hasPaymentReminder {
+  .app-main {
+    /* 86 = navbar 50 + payment-reminder banner 36 */
+    min-height: calc(100vh - 86px);
+  }
+
+  .fixed-header + .app-main {
+    margin-top: 86px;
+    height: calc(100vh - 86px);
+    min-height: 0px;
+  }
+}
+
+.hasTagsView.hasPaymentReminder {
+  .app-main {
+    /* 120 = navbar 50 + tags-view 34 + payment-reminder banner 36 */
+    min-height: calc(100vh - 120px);
+  }
+
+  .fixed-header + .app-main {
+    margin-top: 120px;
+    height: calc(100vh - 120px);
+    min-height: 0px;
+  }
+}
 </style>
 
 <style lang="scss">
