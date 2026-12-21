@@ -91,11 +91,12 @@ export default {
     },
     loadPaymentReminder() {
       getPaymentReminder().then(res => {
-        if (!res || !res.enabled || !res.content) {
+        const reminder = res && res.data
+        if (!reminder || !reminder.enabled || !reminder.content) {
           return
         }
         this.paymentReminderEnabled = true
-        this.paymentReminderContent = res.content
+        this.paymentReminderContent = reminder.content
         const token = getToken()
         if (token && sessionStorage.getItem(PAYMENT_REMINDER_SHOWN_KEY) !== token) {
           sessionStorage.setItem(PAYMENT_REMINDER_SHOWN_KEY, token)
