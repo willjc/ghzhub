@@ -833,11 +833,13 @@ public class HzContractAppController extends BaseController {
                 return error("该合同已续租，不可重复续租");
             }
             // 防重复校验：是否已存在该用户该房源的进行中续租合同
+            // 排除原合同自身及已到期、已解约、已失效的续租合同，允许到期续租合同继续续租
             List<HzContract> existingRenewals = contractMapper.selectList(new LambdaQueryWrapper<HzContract>()
                     .eq(HzContract::getTenantId, oldContract.getTenantId())
                     .eq(HzContract::getHouseId, houseId)
                     .eq(HzContract::getContractType, "2")
-                    .notIn(HzContract::getContractStatus, "5", "6")  // 排除已解约、已失效
+                    .ne(HzContract::getContractId, oldContractId)
+                    .notIn(HzContract::getContractStatus, "4", "5", "6")
                     .eq(HzContract::getDelFlag, "0"));
             if (existingRenewals != null && !existingRenewals.isEmpty()) {
                 return error("已存在续租合同，请前往“我的合同”点击“去签署”继续完成签署");
